@@ -106,6 +106,20 @@ const nameOf = Object.fromEntries(Object.entries(TABLE).map(([e, v]) => [v[0], e
   // 1問目だけでなく、いくつかの日の5問と上級3問の全部（種類と言い方・選び肢の印）を見る（種類や言い方を足すと、全部の日の問題が変わるため。shigaisen-yomi #1 の CodeRabbit）
   const snap = ["2026-11-24", "2026-11-25", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
   check("過去の日（2026-11-24・11-25・2027-01-01）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+  // 長さで当たらない：しくみの問題（type が fact）は、正解だけがいちばん長い問題が4割以下・どの種類でも7割以下（shared-workflows scripts/game-fun.mjs の目安。2026-12-22 fact で 52%・6種類で 100%）
+  {
+    let all = 0, long = 0; const worst = [];
+    for (const k of G.KINDS) {
+      let n = 0, l = 0;
+      for (let i = 0; i < 60; i++) {
+        const P = G.make(`${k.id}|len:${i}`), at = P.opts.indexOf(P.ans);
+        if (P.type !== "fact" || at < 0 || P.opts.length < 3) continue;
+        n++; if (P.opts.every((o, j) => j === at || o.length < P.ans.length)) l++;
+      }
+      all += n; long += l; if (n && l / n > 0.7) worst.push(`${k.id} ${l}/${n}`);
+    }
+    check("しくみの問題で、正解だけがいちばん長い問題が全体で4割以下・どの種類でも7割以下（長さで当たらない）", all > 0 && long / all <= 0.4 && worst.length === 0, `${long}/${all} ${worst.slice(0, 5).join(",")}`);
+  }
 }
 
 // ---- 2. ファイルの中身 ----
